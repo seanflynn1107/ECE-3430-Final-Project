@@ -14,6 +14,7 @@ ORDERED_OBJS += \
 "./main.o" \
 "./startup_mspm0g350x_ticlang.o" \
 "./LP_MSPM0G3507/ADC.o" \
+"./LP_MSPM0G3507/DAC.o" \
 "./LP_MSPM0G3507/LCD.o" \
 "./LP_MSPM0G3507/MKII.o" \
 "./LP_MSPM0G3507/SPI.o" \
@@ -21,9 +22,7 @@ ORDERED_OBJS += \
 "./LP_MSPM0G3507/clock.o" \
 "./LP_MSPM0G3507/i2c.o" \
 "./LP_MSPM0G3507/mspm0g350x_int.o" \
-"./LP_MSPM0G3507/opt3001.o" \
 "./LP_MSPM0G3507/timer.o" \
-"./LP_MSPM0G3507/tmp006.o" \
 "./LP_MSPM0G3507/uart.o" \
 "../mspm0g3507.cmd" \
 $(GEN_CMDS__FLAG) \
@@ -144,15 +143,15 @@ all: $(OBJS) $(CMD_SRCS) $(GEN_CMDS)
 # Tool invocations
 Assessment\ 3.out: $(OBJS) $(CMD_SRCS) $(GEN_CMDS)
 	@echo 'Arm Linker - building target: "$@"'
-	"C:/ti/ccs2100/ccs/tools/compiler/ti-cgt-armllvm_5.1.1.LTS/bin/tiarmclang.exe" -march=thumbv6m -mcpu=cortex-m0plus -mfloat-abi=soft -mlittle-endian -mthumb -O2 -D__MSPM0G3507__ -g -Wall -Wl,-m"Assessment 3.map" -Wl,-i"C:/ti/mspm0_sdk_2_11_00_07/source" -Wl,-i"C:/Users/seanf/workspace_ccstheia/Assessment 3" -Wl,-i"C:/ti/ccs2100/ccs/tools/compiler/ti-cgt-armllvm_5.1.1.LTS/lib" -Wl,--diag_wrap=off -Wl,--display_error_number -Wl,--warn_sections -Wl,--xml_link_info="Assessment 3_linkInfo.xml" -Wl,--rom_model -o "Assessment 3.out" $(ORDERED_OBJS)
+	"C:/ti/ccs2100/ccs/tools/compiler/ti-cgt-armllvm_5.1.1.LTS/bin/tiarmclang.exe" -march=thumbv6m -mcpu=cortex-m0plus -mfloat-abi=soft -mlittle-endian -mthumb -O2 -D__MSPM0G3507__ -g -Wall -Wl,-m"Assessment 3.map" -Wl,-i"C:/ti/mspm0_sdk_2_11_00_07/source" -Wl,-i"C:/Users/caleb/Dev/ECE3430_workspace/ECE-3430-Final-Project" -Wl,-i"C:/ti/ccs2100/ccs/tools/compiler/ti-cgt-armllvm_5.1.1.LTS/lib" -Wl,--diag_wrap=off -Wl,--display_error_number -Wl,--warn_sections -Wl,--xml_link_info="Assessment 3_linkInfo.xml" -Wl,--rom_model -o "Assessment 3.out" $(ORDERED_OBJS)
 	@echo 'Finished building target: "$@"'
 	@echo ' '
 
 # Other Targets
 clean:
 	-$(RM) $(EXE_OUTPUTS__QUOTED)
-	-$(RM) "FSM.o" "main.o" "startup_mspm0g350x_ticlang.o" "LP_MSPM0G3507\ADC.o" "LP_MSPM0G3507\LCD.o" "LP_MSPM0G3507\MKII.o" "LP_MSPM0G3507\SPI.o" "LP_MSPM0G3507\bsp.o" "LP_MSPM0G3507\clock.o" "LP_MSPM0G3507\i2c.o" "LP_MSPM0G3507\mspm0g350x_int.o" "LP_MSPM0G3507\opt3001.o" "LP_MSPM0G3507\timer.o" "LP_MSPM0G3507\tmp006.o" "LP_MSPM0G3507\uart.o" 
-	-$(RM) "FSM.d" "main.d" "startup_mspm0g350x_ticlang.d" "LP_MSPM0G3507\ADC.d" "LP_MSPM0G3507\LCD.d" "LP_MSPM0G3507\MKII.d" "LP_MSPM0G3507\SPI.d" "LP_MSPM0G3507\bsp.d" "LP_MSPM0G3507\clock.d" "LP_MSPM0G3507\i2c.d" "LP_MSPM0G3507\mspm0g350x_int.d" "LP_MSPM0G3507\opt3001.d" "LP_MSPM0G3507\timer.d" "LP_MSPM0G3507\tmp006.d" "LP_MSPM0G3507\uart.d" 
+	-$(RM) "FSM.o" "main.o" "startup_mspm0g350x_ticlang.o" "LP_MSPM0G3507\ADC.o" "LP_MSPM0G3507\DAC.o" "LP_MSPM0G3507\LCD.o" "LP_MSPM0G3507\MKII.o" "LP_MSPM0G3507\SPI.o" "LP_MSPM0G3507\bsp.o" "LP_MSPM0G3507\clock.o" "LP_MSPM0G3507\i2c.o" "LP_MSPM0G3507\mspm0g350x_int.o" "LP_MSPM0G3507\timer.o" "LP_MSPM0G3507\uart.o" 
+	-$(RM) "FSM.d" "main.d" "startup_mspm0g350x_ticlang.d" "LP_MSPM0G3507\ADC.d" "LP_MSPM0G3507\DAC.d" "LP_MSPM0G3507\LCD.d" "LP_MSPM0G3507\MKII.d" "LP_MSPM0G3507\SPI.d" "LP_MSPM0G3507\bsp.d" "LP_MSPM0G3507\clock.d" "LP_MSPM0G3507\i2c.d" "LP_MSPM0G3507\mspm0g350x_int.d" "LP_MSPM0G3507\timer.d" "LP_MSPM0G3507\uart.d" 
 	-@echo ' '
 
 .PHONY: all clean dependents
