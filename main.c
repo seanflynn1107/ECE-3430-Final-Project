@@ -39,7 +39,7 @@ void PlayNote(PWM_s *ptr);
 void setLEDState(void *FSM);
 
 void UpdateLCD(PWM_FSM_s *control);
-void LCD_PrintLine(uint32_t row, char *text);
+void LCD_PrintLine(uint32_t column, uint32_t row, char *text);
 
 void TimerG8CallbackFunction(void *CallbackObject);
 void Group1CallbackFunction(void *CallbackObject);
@@ -48,6 +48,7 @@ void InitializeButtonInterrupts(void);
 
 volatile bool lcdUpdateFlag = true; // a flag to signal lcd to update
 volatile bool noteUpdateFlag = false; // a flag to signal the note has changed
+bool lastStatusPlayed = false; // means was on stop. 
 
 
 // Global variable for Timer G8 interrupt callback function.
@@ -138,7 +139,7 @@ int main(void) {
     InitializeLaunchpad(CLOCK_FREQUENCY);
     InitializeBoosterpack(CLOCK_FREQUENCY);
     LCD_Init();
-    LCD_SetTextColor(LCD_YELLOW);
+    LCD_SetTextColor(LCD_WHITE);
     RunFSMSelfTest(&control.FSM);
 
     control.FSM.OutputFuncPtr(&control.FSM);
@@ -163,7 +164,13 @@ int main(void) {
     EnableTimer(TIMG8);
 
     __enable_irq();
-
+    
+    LCD_PrintLine(5, 0, "MUSIC PLAYER");
+    LCD_PrintLine(0, 2, "Happy Birthday");
+    LCD_PrintLine(0, 4, "Current Note: ");
+     LCD_PrintLine(0, 6, "Status: STOPPED");
+    LCD_PrintLine(0, 8, "S1: START  S2: STOP");
+    
     while (1) { 
         if(lcdUpdateFlag || noteUpdateFlag) {
             UpdateLCD(&control);
@@ -264,13 +271,15 @@ void PlayNote(PWM_s *ptr) {
     }
 }
 
-void LCD_PrintLine(uint32_t row, char *text) {
-    LCD_SetCursor(0, row);
+void LCD_PrintLine(uint32_t column, uint32_t row, char *text) {
+    LCD_SetCursor(column, row);
     LCD_OutString("                     "); // to rewrite old text to make it not overlap
 
-    LCD_SetCursor(0, row);
+    LCD_SetCursor(column, row);
     LCD_OutString(text);
 }
+
+
 
 void UpdateLCD(PWM_FSM_s *control) {
     const char *noteName;
@@ -292,20 +301,20 @@ void UpdateLCD(PWM_FSM_s *control) {
     if(!update) {
         return;
     }
-
-    LCD_PrintLine(0, "MUSIC PLAYER");
-    LCD_PrintLine(2, "Happy Birthday");
-    LCD_PrintLine(4, "Current Note: ");
-    LCD_PrintLine(5, (char *)noteName);
-
-    if(playing) {
-        LCD_PrintLine(8, "Status: PLAYING");
-    }
     
-    else {
-        LCD_PrintLine(8, "Status: STOPPED");
-    }
+    LCD_PrintLine(14, 4, (char *)noteName); // column 14
 
-    LCD_PrintLine(11, "S1: START  S2: STOP");
+    if(playing != lastStatusPlayed){
+        if(playing) {
+            LCD_PrintLine(0, 6, "Status: PLAYING");
+            }
+        
+        else {
+            LCD_PrintLine(0, 6, "Status: STOPPED");
+            }
+    } 
+    lastStatusPlayed = playing;
+    
+
 
 }
