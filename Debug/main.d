@@ -33,7 +33,10 @@ main.o: ../main.c C:/ti/mspm0_sdk_2_11_00_07/source/ti/devices/msp/msp.h \
  ../../LP_MSPM0G3507/bsp.h ../../LP_MSPM0G3507/clock.h \
  ../../LP_MSPM0G3507/timer.h ../../LP_MSPM0G3507/mspm0g350x_int.h \
  ../FSM.h ../song_lib.h ../music.h ../tone_pitch.h \
- ../../LP_MSPM0G3507/MKII.h
+ ../../LP_MSPM0G3507/MKII.h ../../LP_MSPM0G3507/LCD.h \
+ ../../LP_MSPM0G3507/bsp.h \
+ ../../LP_MSPM0G3507/clock.h \
+ ../../LP_MSPM0G3507/SPI.h
 C:/ti/mspm0_sdk_2_11_00_07/source/ti/devices/msp/msp.h:
 C:/ti/mspm0_sdk_2_11_00_07/source/ti/devices/DeviceFamily.h:
 C:/ti/mspm0_sdk_2_11_00_07/source/ti/devices/msp/m0p/mspm0g350x.h:
@@ -73,3 +76,7 @@ C:/ti/mspm0_sdk_2_11_00_07/source/ti/devices/msp/peripherals/m0p/sysctl/hw_sysct
 ../music.h:
 ../tone_pitch.h:
 ../../LP_MSPM0G3507/MKII.h:
+../../LP_MSPM0G3507/LCD.h:
+../../LP_MSPM0G3507/bsp.h:
+../../LP_MSPM0G3507/clock.h:
+../../LP_MSPM0G3507/SPI.h:

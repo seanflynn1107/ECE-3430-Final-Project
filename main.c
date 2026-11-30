@@ -39,7 +39,6 @@ void PlayNote(PWM_s *ptr);
 void setLEDState(void *FSM);
 
 void UpdateLCD(PWM_FSM_s *control);
-char *GetNoteName(uint32_t frequency);
 void LCD_PrintLine(uint32_t row, char *text);
 
 void TimerG8CallbackFunction(void *CallbackObject);
@@ -49,11 +48,6 @@ void InitializeButtonInterrupts(void);
 
 volatile bool lcdUpdateFlag = true; // a flag to signal lcd to update
 volatile bool noteUpdateFlag = false; // a flag to signal the note has changed
-
-volatile bool songPlaying = false; // which fsm mode is on - to display to lcd
-
-volatile uint32_t currentNoteIndex = 0;
-
 
 
 // Global variable for Timer G8 interrupt callback function.
@@ -172,10 +166,12 @@ int main(void) {
 
     while (1) { 
         if(lcdUpdateFlag || noteUpdateFlag) {
-            UpdateLcd(&control);
+            UpdateLCD(&control);
         }
-
-        __WFI(); // wait for interrupt // need to make it accept the two inputs as interrupts. 
+        else{
+            __WFI(); // wait for interrupt // need to make it accept the two inputs as interrupts. 
+        }
+       
     }
 
     return 0;
@@ -192,7 +188,6 @@ void TimerG8CallbackFunction(void *CallbackObject) {
 
         if(previousNote != control->PWM.noteIndex) {
             noteUpdateFlag = true;
-            currentNoteIndex = control->PWM.noteIndex;
         }
         }
     }
@@ -225,7 +220,6 @@ void Group1CallbackFunction(void *CallbackObject) {
         control->FSM.CurrentFSMState = STOP; // turn fsm to stop
         TIMA1->COUNTERREGS.CC_01[0] = 0; // silence buzzer on stop.
         lcdUpdateFlag = true; // need to update lcd
-        songPlaying = false; // song has been stopped 
 
         OutputFunction(&control->FSM);        
 
@@ -240,7 +234,6 @@ void Group1CallbackFunction(void *CallbackObject) {
 
             lcdUpdateFlag = true; // lcd must be updated
             noteUpdateFlag = true; // note has been updated
-            songPlaying = true; // fsm state is start - for lcd purposes
         }
     }
 }
@@ -273,10 +266,46 @@ void PlayNote(PWM_s *ptr) {
 
 void LCD_PrintLine(uint32_t row, char *text) {
     LCD_SetCursor(0, row);
-    LCD_OutString("                  "); // to rewrite old text to make it not overlap
+    LCD_OutString("                     "); // to rewrite old text to make it not overlap
 
     LCD_SetCursor(0, row);
     LCD_OutString(text);
 }
 
-char *GetNoteName(uint32_t frequency)
+void UpdateLCD(PWM_FSM_s *control) {
+    const char *noteName;
+    bool playing;
+    bool update;
+
+    __disable_irq();
+
+    update = lcdUpdateFlag || noteUpdateFlag; // if either flag is true, must update screen.
+    
+    lcdUpdateFlag = false; // reset flags
+    noteUpdateFlag = false;
+
+    noteName = control->PWM.Song[control->PWM.noteIndex].noteName; // get current note
+    playing = (control->FSM.CurrentFSMState == START); // if is start
+
+    __enable_irq();
+
+    if(!update) {
+        return;
+    }
+
+    LCD_PrintLine(0, "MUSIC PLAYER");
+    LCD_PrintLine(2, "Happy Birthday");
+    LCD_PrintLine(4, "Current Note: ");
+    LCD_PrintLine(5, (char *)noteName);
+
+    if(playing) {
+        LCD_PrintLine(8, "Status: PLAYING");
+    }
+    
+    else {
+        LCD_PrintLine(8, "Status: STOPPED");
+    }
+
+    LCD_PrintLine(11, "S1: START  S2: STOP");
+
+}
