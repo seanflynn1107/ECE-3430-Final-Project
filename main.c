@@ -6,12 +6,23 @@
 #include "song_lib.h"
 #include "../LP_MSPM0G3507/MKII.h"
 #include "../LP_MSPM0G3507/LCD.h"
+#include "../LP_MSPM0G3507/ADC.h"
 #include "music.h"
 
 
 // Need to reduce clock frequency to use 16-bit timers.
 #define PROJECT_CLOCK_FREQUENCY 4000000
 #define PROJECT_ONE_MICROSECOND_DELAY 4
+
+#define JOYSTICK_ADC_CHANNEL 2
+#define JOYSTICK_LEFT_THRESHOLD 1365
+#define JOYSTICK_RIGHT_THRESHOLD 2730
+
+typedef enum {
+    JOYSTICK_LEFT,
+    JOYSTICK_CENTER,
+    JOYSTICK_RIGHT
+} JoystickState;
 
 // Defines for PWM
 typedef enum {up,down} PWM_direction;
@@ -48,7 +59,15 @@ void InitializeButtonInterrupts(void);
 
 volatile bool lcdUpdateFlag = true; // a flag to signal lcd to update
 volatile bool noteUpdateFlag = false; // a flag to signal the note has changed
+volatile JoystickState joystickState = JOYSTICK_CENTER;
+volatile bool joystickStateChanged = false; // Clear after the foreground handles the change.
 bool lastStatusPlayed = false; // means was on stop. 
+
+ADC_Config JoystickADCConfig = {
+    .channel = JOYSTICK_ADC_CHANNEL,
+    .reference = ADCVREF_VDDA,
+    .ClockFrequency = PROJECT_CLOCK_FREQUENCY
+};
 
 
 // Global variable for Timer G8 interrupt callback function.
@@ -138,6 +157,11 @@ int main(void) {
 
     InitializeLaunchpad(CLOCK_FREQUENCY);
     InitializeBoosterpack(CLOCK_FREQUENCY);
+
+    // PA25 is connected to ADC0 channel 2 (MKII joystick X).
+    IOMUX->SECCFG.PINCM[PA25INDEX] = IOMUX_PINCM_PC_CONNECTED;
+    InitializeADC(ADC0, &JoystickADCConfig);
+
     LCD_Init();
     LCD_SetTextColor(LCD_WHITE);
     RunFSMSelfTest(&control.FSM);
@@ -168,17 +192,40 @@ int main(void) {
     LCD_PrintLine(5, 0, "MUSIC PLAYER");
     LCD_PrintLine(0, 2, "Happy Birthday");
     LCD_PrintLine(0, 4, "Current Note: ");
-     LCD_PrintLine(0, 6, "Status: STOPPED");
+    LCD_PrintLine(0, 6, "Status: STOPPED");
     LCD_PrintLine(0, 8, "S1: START  S2: STOP");
+    LCD_PrintLine(0, 10, "Joystick: CENTER");
     
-    while (1) { 
-        if(lcdUpdateFlag || noteUpdateFlag) {
+    while (1) {
+        if (joystickStateChanged) {
+            JoystickState currentJoystickState;
+            const char *joystickText;
+
+            __disable_irq();
+            currentJoystickState = joystickState;
+            joystickStateChanged = false;
+            __enable_irq();
+
+            switch (currentJoystickState) {
+                case JOYSTICK_LEFT:
+                    joystickText = "Joystick: LEFT";
+                    break;
+                case JOYSTICK_RIGHT:
+                    joystickText = "Joystick: RIGHT";
+                    break;
+                default:
+                    joystickText = "Joystick: CENTER";
+                    break;
+            }
+            LCD_PrintLine(0, 10, (char *)joystickText);
+        }
+
+        if (lcdUpdateFlag || noteUpdateFlag) {
             UpdateLCD(&control);
         }
-        else{
-            __WFI(); // wait for interrupt // need to make it accept the two inputs as interrupts. 
+        else if (!joystickStateChanged) {
+            __WFI(); // wait for interrupt
         }
-       
     }
 
     return 0;
@@ -187,6 +234,23 @@ int main(void) {
 void TimerG8CallbackFunction(void *CallbackObject) {
     if (TIMG8->CPU_INT.IIDX == GPTIMER_CPU_INT_IIDX_STAT_Z) { // if truly at zero event, call pwm func. pwm func changes which note / how much longer to play note 
         PWM_FSM_s *control = (PWM_FSM_s *)CallbackObject; // type case the callback object as control.
+
+        uint32_t joystickSample = ReadADC(ADC0);
+        JoystickState newJoystickState;
+        if (joystickSample < JOYSTICK_LEFT_THRESHOLD) {
+            newJoystickState = JOYSTICK_LEFT;
+        }
+        else if (joystickSample > JOYSTICK_RIGHT_THRESHOLD) {
+            newJoystickState = JOYSTICK_RIGHT;
+        }
+        else {
+            newJoystickState = JOYSTICK_CENTER;
+        }
+
+        if (newJoystickState != joystickState) {
+            joystickState = newJoystickState;
+            joystickStateChanged = true;
+        }
 
         if(control->FSM.CurrentFSMState == START) { // if on state start, proceed
 
