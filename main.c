@@ -80,10 +80,10 @@ Timer_ClockConfig TimerG8ClockConfig = { // configure each of the clocks. G8 for
  .clockSel = GPTIMER_CLKSEL_BUSCLK_SEL_ENABLE,
  .divideRatio = GPTIMER_CLKDIV_RATIO_DIV_BY_1,
  .prescale = 7
-}; // 4,000,000 / 4,000 = 1,000 Hz = 1ms per tick
+}; // 4 MHz timer clock / 4000 counts = 1 kHz (1 ms per tick)
 
 Timer_TimerConfig TimerG8TimerConfig = {
- .period = 4000,
+ .period = (PROJECT_CLOCK_FREQUENCY / 1000U) - 1U,
  .timerMode = (GPTIMER_CTRCTL_CM_DOWN | GPTIMER_CTRCTL_REPEAT_REPEAT_1)
 };
 
@@ -267,15 +267,15 @@ void TimerG8CallbackFunction(void *CallbackObject) {
 // Replace this empty function with your updated implementation.
 void UpdatePWMDutyCycle(PWM_s *ptr) {//#4
 
-    if(ptr->ticksRemaining > 0){ // if there are more ticks to play for, just decrement the ticks remaining
+    if(ptr->ticksRemaining > 0) {
         ptr->ticksRemaining--;
-        if(ptr->ticksRemaining == 20) { 
+        if(ptr->ticksRemaining == 20) {
             TIMA1->COUNTERREGS.CC_01[0] = 0;
-            BP_TurnOffGreenLED();
         }
     }
-    else{ // if ticksremaining = 0  or lower, move to next note, then call playnote ot play note
-        ptr->noteIndex++; 
+
+    if(ptr->ticksRemaining == 0) {
+        ptr->noteIndex++;
         if(ptr->noteIndex >= ptr->songLength){
             ptr->noteIndex = 0;
         }
@@ -314,24 +314,20 @@ void setLEDState(void *FSM){
     if(FSM_l->CurrentFSMState == STOP){
         BP_TurnOnGreenLED();
     }
-    else{
-        BP_TurnOffGreenLED();
-    }
 }
 
 void PlayNote(PWM_s *ptr) {
     Note current = ptr->Song[ptr->noteIndex];
     ptr->ticksRemaining = current.duration;
+    BP_ToggleGreenLED();
 
     if(current.frequency == 0) {
         TIMA1->COUNTERREGS.CC_01[0] = 0;
-        BP_TurnOffGreenLED();
     }
     else {
         uint32_t notePeriod = PROJECT_CLOCK_FREQUENCY / current.frequency;
         TIMA1->COUNTERREGS.LOAD = notePeriod - 1;
         TIMA1->COUNTERREGS.CC_01[0] = notePeriod / 2; // for 50% duty cycle to be max volume
-        BP_TurnOnGreenLED();
     }
 }
 
