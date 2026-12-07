@@ -83,7 +83,7 @@ const Note merryChristmas[] = { // sheet music from MuseScore.com and wrote from
     {"G4", NOTE_G4, EIGHTH},  // you
     {"A4", NOTE_A4, EIGHTH},  // a
     {"G4", NOTE_G4, EIGHTH},  // mer-
-    {"F4", NOTE_F4, EIGHTH},  // ry
+    {"FS4", NOTE_FS4, EIGHTH},  // ry
     {"E4", NOTE_E4, QUARTER}, // Christ- 
     {"E4", NOTE_E4, QUARTER}, // mas
     {"E4", NOTE_E4, QUARTER}, // we
@@ -92,12 +92,12 @@ const Note merryChristmas[] = { // sheet music from MuseScore.com and wrote from
     {"B4", NOTE_B4, EIGHTH},  // a
     {"A4", NOTE_A4, EIGHTH},  // mer-
     {"G4", NOTE_G4, EIGHTH},  // ry
-    {"F4", NOTE_F4, QUARTER}, // Christ-
+    {"FS4", NOTE_FS4, QUARTER}, // Christ-
     {"D4", NOTE_D4, QUARTER}, // mas
     {"D4", NOTE_D4, QUARTER}, // we 
     {"B4", NOTE_B4, QUARTER}, // wish
     {"B4", NOTE_B4, EIGHTH},  // you
-    {"C4", NOTE_C4, EIGHTH},  // a
+    {"C5", NOTE_C5, EIGHTH},  // a
     {"B4", NOTE_B4, EIGHTH},  // mer-
     {"A4", NOTE_A4, EIGHTH},  // ry
     {"G4", NOTE_G4, QUARTER}, // Christ-
@@ -106,16 +106,16 @@ const Note merryChristmas[] = { // sheet music from MuseScore.com and wrote from
     {"D4", NOTE_D4, EIGHTH},  // a
     {"E4", NOTE_E4, QUARTER}, // hap-
     {"A4", NOTE_A4, QUARTER}, // py
-    {"F4", NOTE_F4, QUARTER}, // new
+    {"FS4", NOTE_FS4, QUARTER}, // new
     {"G4", NOTE_G4, HALF},    // year
     {"D4", NOTE_D4, QUARTER}, // Good
     {"G4", NOTE_G4, QUARTER}, // tid-
     {"G4", NOTE_G4, QUARTER}, // ings
     {"G4", NOTE_G4, QUARTER}, // to
-    {"F4", NOTE_F4, HALF},    // you
-    {"F4", NOTE_F4, QUARTER}, // to
+    {"FS4", NOTE_FS4, HALF},    // you
+    {"FS4", NOTE_FS4, QUARTER}, // to
     {"G4", NOTE_G4, QUARTER}, // you
-    {"F4", NOTE_F4, QUARTER}, // and
+    {"FS4", NOTE_FS4, QUARTER}, // and
     {"E4", NOTE_E4, QUARTER}, // your
     {"D4", NOTE_D4, HALF},    // kin
     {"A4", NOTE_A4, QUARTER}, // Good
@@ -128,7 +128,7 @@ const Note merryChristmas[] = { // sheet music from MuseScore.com and wrote from
     {"D4", NOTE_D4, EIGHTH},  // a
     {"E4", NOTE_E4, QUARTER}, // hap-
     {"A4", NOTE_A4, QUARTER}, // py
-    {"F4", NOTE_F4, QUARTER}, // new
+    {"FS4", NOTE_FS4, QUARTER}, // new
     {"G4", NOTE_G4, QUARTER}, // year
 };
 

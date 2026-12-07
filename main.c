@@ -18,6 +18,22 @@
 #define JOYSTICK_LEFT_THRESHOLD 1365
 #define JOYSTICK_RIGHT_THRESHOLD 2730
 
+#define SONG_CATALOG_COUNT (sizeof(SongCatalog) / sizeof(SongCatalog[0]))
+
+#define BP_S1_POL_RISING      ((uint32_t)GPIO_POL_RISING << (2 * (BP_S1_PIN)))
+#define BP_S1_POL_FALLING     ((uint32_t)GPIO_POL_FALLING << (2 * (BP_S1_PIN)))
+#define BP_S1_INTERRUPT       GPIOA_INT_IRQn
+
+// Push Button S2 (J4.32 -> PA12) Interrupt Defines
+#define BP_S2_POL_RISING      ((uint32_t)GPIO_POL_RISING << (2 * (BP_S2_PIN)))
+#define BP_S2_POL_FALLING     ((uint32_t)GPIO_POL_FALLING << (2 * (BP_S2_PIN)))
+#define BP_S2_INTERRUPT       GPIOA_INT_IRQn
+
+
+
+
+
+// Enums and structs
 typedef enum {
     JOYSTICK_LEFT,
     JOYSTICK_CENTER,
@@ -26,6 +42,7 @@ typedef enum {
 
 // Defines for PWM
 typedef enum {up,down} PWM_direction;
+
 typedef struct {
     uint32_t duty_cycle;        // units = percent
     uint32_t period;            // units = clock cycles
@@ -48,7 +65,6 @@ static const SongEntry SongCatalog[] = {
     {"Mary Had a Little Lamb", MaryHadALittleLamb, sizeof(MaryHadALittleLamb) / sizeof(Note)},
     {"We Wish You a Merry Christmas", merryChristmas, sizeof(merryChristmas) / sizeof(Note)}
 };
-#define SONG_CATALOG_COUNT (sizeof(SongCatalog) / sizeof(SongCatalog[0]))
 
 // Define PWM structure
 typedef struct {
@@ -56,6 +72,11 @@ typedef struct {
     FSMType FSM;
 } PWM_FSM_s; // object that contains FSMtype from last assessment and PWM defined above.
 
+ADC_Config JoystickADCConfig = {
+    .channel = JOYSTICK_ADC_CHANNEL,
+    .reference = ADCVREF_VDDA,
+    .ClockFrequency = PROJECT_CLOCK_FREQUENCY
+};
 
 // Function prototypes
 void UpdatePWMDutyCycle(PWM_s *ptr);
@@ -71,18 +92,12 @@ void Group1CallbackFunction(void *CallbackObject);
 void InitializeButtonInterrupts(void);
 
 
+ // Global variables
 volatile bool lcdUpdateFlag = true; // a flag to signal lcd to update
 volatile bool noteUpdateFlag = false; // a flag to signal the note has changed
 volatile JoystickState joystickState = JOYSTICK_CENTER;
 volatile bool joystickStateChanged = false; // Clear after the foreground handles the change.
 bool lastStatusPlayed = false; // means was on stop. 
-
-ADC_Config JoystickADCConfig = {
-    .channel = JOYSTICK_ADC_CHANNEL,
-    .reference = ADCVREF_VDDA,
-    .ClockFrequency = PROJECT_CLOCK_FREQUENCY
-};
-
 
 // Global variable for Timer G8 interrupt callback function.
 Callback_s Group1 = {(void *)0, Group1CallbackFunction};   // for BPS1 and BPS2
@@ -106,7 +121,6 @@ Timer_InterruptConfig TimerG8InterruptConfig = {
     .priority = 2,
     .IRQnum = TIMG8_INT_IRQn // interrupt line is from the TIMG8
 };
-
 
 //timer clock frequency / note frequency = period for notes.
 // must use TIMA1 because that is what is connected to PB4
@@ -132,30 +146,6 @@ Timer_PWMConfig TimerA1PWMConfig = {
     .duty = 0
 };
 
-void InitializeButtonInterrupts(void) { // used to init the button interrupts.
-    // S1_PORT->POLARITY31_16 = (S1_PORT->POLARITY31_16 & ~(0x3U << (2 * (S1_PIN - 16)))) | S1_POL_RISING; // 
-
-    BP_S1_PORT->POLARITY15_0 = (BP_S1_PORT->POLARITY15_0 & ~(0x3U << (2 * (BP_S1_PIN)))) | BP_S1_POL_FALLING;
-
-    // S2_PORT->POLARITY31_16 = (S2_PORT->POLARITY31_16 &  ~(0x3U << (2 * (S2_PIN - 16)))) | S2_POL_FALLING; //
-
-    BP_S2_PORT->POLARITY15_0 = (BP_S2_PORT->POLARITY15_0 & ~(0x3U << (2 * (BP_S2_PIN)))) | BP_S2_POL_FALLING;
-
-    // S1_PORT->CPU_INT.ICLR = S1_MASK; //
-    // S2_PORT->CPU_INT.ICLR = S2_MASK; //
-
-    BP_S2_PORT->CPU_INT.ICLR = BP_S2_MASK;
-    BP_S2_PORT->CPU_INT.ICLR = BP_S1_MASK;
-
-
-    // S1_PORT->CPU_INT.IMASK |= S1_MASK; //
-    // S2_PORT->CPU_INT.IMASK |= S2_MASK; //
-
-    BP_S1_PORT->CPU_INT.IMASK |= BP_S1_MASK; 
-    BP_S2_PORT->CPU_INT.IMASK |= BP_S2_MASK;
-
-    NVIC_EnableIRQ(GPIOA_INT_IRQn); // enable the interrupt via the GPIOA interrupt value  --  the buttons will interrupt the microcontroller.
-}
 
 int main(void) {
     uint32_t selectedSongIndex = 0;
@@ -272,6 +262,19 @@ int main(void) {
     }
 
     return 0;
+}
+
+void InitializeButtonInterrupts(void) {
+    BP_S1_PORT->POLARITY15_0 = (BP_S1_PORT->POLARITY15_0 & ~(0x3U << (2 * (BP_S1_PIN)))) | BP_S1_POL_FALLING;
+    BP_S2_PORT->POLARITY15_0 = (BP_S2_PORT->POLARITY15_0 & ~(0x3U << (2 * (BP_S2_PIN)))) | BP_S2_POL_FALLING;
+
+    BP_S2_PORT->CPU_INT.ICLR = BP_S2_MASK;
+    BP_S1_PORT->CPU_INT.ICLR = BP_S1_MASK;
+
+    BP_S1_PORT->CPU_INT.IMASK |= BP_S1_MASK; 
+    BP_S2_PORT->CPU_INT.IMASK |= BP_S2_MASK;
+
+    NVIC_EnableIRQ(GPIOA_INT_IRQn); // enable the interrupt via the GPIOA interrupt value  --  the buttons will interrupt the microcontroller.
 }
 
 void TimerG8CallbackFunction(void *CallbackObject) {
