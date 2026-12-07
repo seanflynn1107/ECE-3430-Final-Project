@@ -29,10 +29,6 @@
 #define BP_S2_POL_FALLING     ((uint32_t)GPIO_POL_FALLING << (2 * (BP_S2_PIN)))
 #define BP_S2_INTERRUPT       GPIOA_INT_IRQn
 
-
-
-
-
 // Enums and structs
 typedef enum {
     JOYSTICK_LEFT,
