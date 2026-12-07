@@ -37,6 +37,19 @@ typedef struct {
     uint32_t songLength;
 } PWM_s; // for the pulses for the notes. 
 
+typedef struct {
+    const char *name;
+    const Note *notes;
+    uint32_t noteCount;
+} SongEntry;
+
+static const SongEntry SongCatalog[] = {
+    {"Happy Birthday", HappyBirthday, sizeof(HappyBirthday) / sizeof(Note)},
+    {"Mary Had a Little Lamb", MaryHadALittleLamb, sizeof(MaryHadALittleLamb) / sizeof(Note)},
+    {"We Wish You a Merry Christmas", merryChristmas, sizeof(merryChristmas) / sizeof(Note)}
+};
+#define SONG_CATALOG_COUNT (sizeof(SongCatalog) / sizeof(SongCatalog[0]))
+
 // Define PWM structure
 typedef struct {
     PWM_s PWM;
@@ -51,6 +64,7 @@ void setLEDState(void *FSM);
 
 void UpdateLCD(PWM_FSM_s *control);
 void LCD_PrintLine(uint32_t column, uint32_t row, char *text);
+void LCD_PrintSongName(const char *name);
 
 void TimerG8CallbackFunction(void *CallbackObject);
 void Group1CallbackFunction(void *CallbackObject);
@@ -144,9 +158,10 @@ void InitializeButtonInterrupts(void) { // used to init the button interrupts.
 }
 
 int main(void) {
+    uint32_t selectedSongIndex = 0;
     
     PWM_FSM_s control = {
-    .PWM = {0, 1000, 0, HappyBirthday, 0, 0, (sizeof(HappyBirthday) / sizeof(Note))},
+    .PWM = {0, 1000, 0, SongCatalog[0].notes, 0, 0, SongCatalog[0].noteCount},
     .FSM = {
         .CurrentFSMState = STOP,
         .BPS1 = false,
@@ -190,10 +205,11 @@ int main(void) {
     __enable_irq();
     
     LCD_PrintLine(5, 0, "MUSIC PLAYER");
-    LCD_PrintLine(0, 2, "Happy Birthday");
+    LCD_PrintSongName(SongCatalog[selectedSongIndex].name);
     LCD_PrintLine(0, 4, "Current Note: ");
     LCD_PrintLine(0, 6, "Status: STOPPED");
     LCD_PrintLine(0, 8, "S1: START  S2: STOP");
+    LCD_PrintLine(0, 9, "Joystick L/R: Songs");
     LCD_PrintLine(0, 10, "Joystick: CENTER");
     
     while (1) {
@@ -218,14 +234,41 @@ int main(void) {
                     break;
             }
             LCD_PrintLine(0, 10, (char *)joystickText);
+
+            if (currentJoystickState != JOYSTICK_CENTER) {
+                __disable_irq();
+                if (currentJoystickState == JOYSTICK_LEFT) {
+                    selectedSongIndex = (selectedSongIndex == 0)
+                        ? SONG_CATALOG_COUNT - 1
+                        : selectedSongIndex - 1;
+                }
+                else {
+                    selectedSongIndex++;
+                    if (selectedSongIndex >= SONG_CATALOG_COUNT) {
+                        selectedSongIndex = 0;
+                    }
+                }
+
+                control.PWM.Song = SongCatalog[selectedSongIndex].notes;
+                control.PWM.songLength = SongCatalog[selectedSongIndex].noteCount;
+                control.PWM.noteIndex = 0;
+                control.PWM.ticksRemaining = 0;
+                if (control.FSM.CurrentFSMState == START) {
+                    PlayNote(&control.PWM);
+                }
+                lcdUpdateFlag = true;
+                noteUpdateFlag = true;
+                __enable_irq();
+
+                LCD_PrintSongName(SongCatalog[selectedSongIndex].name);
+            }
         }
 
         if (lcdUpdateFlag || noteUpdateFlag) {
             UpdateLCD(&control);
         }
-        else if (!joystickStateChanged) {
-            __WFI(); // wait for interrupt
-        }
+
+        __WFI(); 
     }
 
     return 0;
@@ -339,7 +382,42 @@ void LCD_PrintLine(uint32_t column, uint32_t row, char *text) {
     LCD_OutString(text);
 }
 
+void LCD_PrintSongName(const char *name) {
+    char firstLine[22];
+    char secondLine[22];
+    uint32_t firstLineLength = 0;
+    uint32_t secondLineLength = 0;
+    uint32_t nameIndex;
 
+    while (name[firstLineLength] != '\0' && firstLineLength < 21) {
+        firstLineLength++;
+    }
+    if (name[firstLineLength] != '\0') {
+        while (firstLineLength > 0 && name[firstLineLength] != ' ') {
+            firstLineLength--;
+        }
+        if (firstLineLength == 0) {
+            firstLineLength = 21;
+        }
+    }
+
+    for (nameIndex = 0; nameIndex < firstLineLength; nameIndex++) {
+        firstLine[nameIndex] = name[nameIndex];
+    }
+    firstLine[firstLineLength] = '\0';
+
+    nameIndex = firstLineLength;
+    while (name[nameIndex] == ' ') {
+        nameIndex++;
+    }
+    while (name[nameIndex] != '\0' && secondLineLength < 21) {
+        secondLine[secondLineLength++] = name[nameIndex++];
+    }
+    secondLine[secondLineLength] = '\0';
+
+    LCD_PrintLine(0, 2, firstLine);
+    LCD_PrintLine(0, 3, secondLine);
+}
 
 void UpdateLCD(PWM_FSM_s *control) {
     const char *noteName;
