@@ -43,12 +43,12 @@ typedef struct {
     uint32_t duty_cycle;        // units = percent
     uint32_t period;            // units = clock cycles
     uint32_t delta;             // units = clock cycles
-    
+
     const Note *Song;                 // pointer to song array
-    uint32_t noteIndex;         // which note is currently playing 
+    uint32_t noteIndex;         // which note is currently playing
     uint32_t ticksRemaining;    // how many ticks for this note is remaining ( how many more interrupt ticks)
     uint32_t songLength;
-} PWM_s; // for the pulses for the notes. 
+} PWM_s; // for the pulses for the notes.
 
 typedef struct {
     const char *name;
@@ -93,7 +93,7 @@ volatile bool lcdUpdateFlag = true; // a flag to signal lcd to update
 volatile bool noteUpdateFlag = false; // a flag to signal the note has changed
 volatile JoystickState joystickState = JOYSTICK_CENTER;
 volatile bool joystickStateChanged = false; // Clear after the foreground handles the change.
-bool lastStatusPlayed = false; // means was on stop. 
+bool lastStatusPlayed = false; // means was on stop.
 
 // Global variable for Timer G8 interrupt callback function.
 Callback_s Group1 = {(void *)0, Group1CallbackFunction};   // for BPS1 and BPS2
@@ -145,7 +145,7 @@ Timer_PWMConfig TimerA1PWMConfig = {
 
 int main(void) {
     uint32_t selectedSongIndex = 0;
-    
+
     PWM_FSM_s control = {
     .PWM = {0, 1000, 0, SongCatalog[0].notes, 0, 0, SongCatalog[0].noteCount},
     .FSM = {
@@ -189,7 +189,7 @@ int main(void) {
     EnableTimer(TIMG8);
 
     __enable_irq();
-    
+
     LCD_PrintLine(5, 0, "MUSIC PLAYER");
     LCD_PrintSongName(SongCatalog[selectedSongIndex].name);
     LCD_PrintLine(0, 4, "Current Note: ");
@@ -197,7 +197,7 @@ int main(void) {
     LCD_PrintLine(0, 8, "S1: START  S2: STOP");
     LCD_PrintLine(0, 9, "Joystick L/R: Songs");
     LCD_PrintLine(0, 10, "Joystick: CENTER");
-    
+
     while (1) {
         if (joystickStateChanged) {
             JoystickState currentJoystickState;
@@ -235,6 +235,7 @@ int main(void) {
                     }
                 }
 
+                control.FSM.CurrentFSMState = START;
                 control.PWM.Song = SongCatalog[selectedSongIndex].notes;
                 control.PWM.songLength = SongCatalog[selectedSongIndex].noteCount;
                 control.PWM.noteIndex = 0;
@@ -254,7 +255,7 @@ int main(void) {
             UpdateLCD(&control);
         }
 
-        __WFI(); 
+        __WFI();
     }
 
     return 0;
@@ -267,14 +268,14 @@ void InitializeButtonInterrupts(void) {
     BP_S2_PORT->CPU_INT.ICLR = BP_S2_MASK;
     BP_S1_PORT->CPU_INT.ICLR = BP_S1_MASK;
 
-    BP_S1_PORT->CPU_INT.IMASK |= BP_S1_MASK; 
+    BP_S1_PORT->CPU_INT.IMASK |= BP_S1_MASK;
     BP_S2_PORT->CPU_INT.IMASK |= BP_S2_MASK;
 
     NVIC_EnableIRQ(GPIOA_INT_IRQn); // enable the interrupt via the GPIOA interrupt value  --  the buttons will interrupt the microcontroller.
 }
 
 void TimerG8CallbackFunction(void *CallbackObject) {
-    if (TIMG8->CPU_INT.IIDX == GPTIMER_CPU_INT_IIDX_STAT_Z) { // if truly at zero event, call pwm func. pwm func changes which note / how much longer to play note 
+    if (TIMG8->CPU_INT.IIDX == GPTIMER_CPU_INT_IIDX_STAT_Z) { // if truly at zero event, call pwm func. pwm func changes which note / how much longer to play note
         PWM_FSM_s *control = (PWM_FSM_s *)CallbackObject; // type case the callback object as control.
 
         uint32_t joystickSample = ReadADC(ADC0);
@@ -334,7 +335,7 @@ void Group1CallbackFunction(void *CallbackObject) {
         TIMA1->COUNTERREGS.CC_01[0] = 0; // silence buzzer on stop.
         lcdUpdateFlag = true; // need to update lcd
 
-        OutputFunction(&control->FSM);        
+        OutputFunction(&control->FSM);
 
         return;
     }
@@ -426,7 +427,7 @@ void UpdateLCD(PWM_FSM_s *control) {
     __disable_irq();
 
     update = lcdUpdateFlag || noteUpdateFlag; // if either flag is true, must update screen.
-    
+
     lcdUpdateFlag = false; // reset flags
     noteUpdateFlag = false;
 
@@ -438,20 +439,20 @@ void UpdateLCD(PWM_FSM_s *control) {
     if(!update) {
         return;
     }
-    
+
     LCD_PrintLine(14, 4, (char *)noteName); // column 14
 
     if(playing != lastStatusPlayed){
         if(playing) {
             LCD_PrintLine(0, 6, "Status: PLAYING");
             }
-        
+
         else {
             LCD_PrintLine(0, 6, "Status: STOPPED");
             }
-    } 
+    }
     lastStatusPlayed = playing;
-    
+
 
 
 }
